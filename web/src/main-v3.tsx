@@ -58,6 +58,7 @@ import "./style.css";
 import "./login.css";
 
 type Auth = {
+  remembered?: boolean;
   password_protocol?: string;
   csrf: string;
   auth_mode?: "password" | "access" | "totp";
@@ -2428,6 +2429,29 @@ function App() {
         }
       });
   }, [admin]);
+  useEffect(() => {
+    if (!auth?.remembered) return;
+    // Long-lived tabs should renew on user activity, never on list polling.
+    const hour = 3_600_000;
+    let nextCheck = Date.now() + hour;
+    const checkSession = () => {
+      if (document.hidden || Date.now() < nextCheck) return;
+      nextCheck = Date.now() + hour;
+      api<Auth>("/auth/session").catch((error) => {
+        if (error instanceof ApiError && error.status === 401)
+          location.replace("/login");
+        else nextCheck = Date.now() + 60_000;
+      });
+    };
+    window.addEventListener("pointerdown", checkSession);
+    window.addEventListener("keydown", checkSession);
+    window.addEventListener("focus", checkSession);
+    return () => {
+      window.removeEventListener("pointerdown", checkSession);
+      window.removeEventListener("keydown", checkSession);
+      window.removeEventListener("focus", checkSession);
+    };
+  }, [auth?.remembered]);
   if (path === "/login" || path === "/") return <Login />;
   if (path.startsWith("/s/")) return <Receive id={path.split("/")[2]} />;
   if (!ready)

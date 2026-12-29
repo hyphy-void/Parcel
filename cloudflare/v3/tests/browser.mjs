@@ -146,7 +146,18 @@ for (const [name, engine, viewport] of [
       await page
         .getByLabel("动态验证码", { exact: true })
         .fill(await totp(secret, Math.floor(Date.now() / 30000)));
+      const remember = page.getByRole("checkbox", { name: /记住此设备/ });
+      await expect(remember).not.toBeChecked();
+      await remember.check();
       await page.getByRole("button", { name: "登录 Parcel" }).click();
+      await expect(page.getByRole("link", { name: "登录安全" })).toBeVisible();
+      const session = (await context.cookies()).find(
+        (c) => c.name === "__Host-parcel_admin",
+      );
+      assert.ok(
+        session.httpOnly && session.expires > Date.now() / 1000 + 29 * 86400,
+      );
+      await page.goto(f.config.PUBLIC_URL + "/");
       await expect(page.getByRole("link", { name: "登录安全" })).toBeVisible();
       await page.getByRole("link", { name: "登录安全" }).click();
       await expect(

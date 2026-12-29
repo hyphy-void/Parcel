@@ -6,6 +6,7 @@ import { api } from "./api";
 import { passwordBody, type PasswordParameters } from "./password";
 
 type Configuration = {
+  authenticated?: boolean;
   auth_mode: "access" | "totp";
   initialized: boolean;
   setup_available: boolean;
@@ -32,6 +33,7 @@ export function NativeAdminForm({
   const [confirmation, setConfirmation] = useState("");
   const [setupToken, setSetupToken] = useState("");
   const [code, setCode] = useState("");
+  const [remember, setRemember] = useState(false);
   const [recover, setRecover] = useState(false);
   const [enrollment, setEnrollment] = useState<Enrollment>();
   const [qr, setQr] = useState("");
@@ -45,7 +47,12 @@ export function NativeAdminForm({
     let active = true;
     api<Configuration>("/auth-config")
       .then((value) => {
-        if (active) setConfig(value);
+        if (!active) return;
+        if (!security && value.authenticated) {
+          location.replace("/admin");
+          return;
+        }
+        setConfig(value);
       })
       .catch((e: Error) => {
         if (active) setError(e.message);
@@ -53,7 +60,7 @@ export function NativeAdminForm({
     return () => {
       active = false;
     };
-  }, []);
+  }, [security]);
   useEffect(() => {
     onBusy?.(busy);
   }, [busy, onBusy]);
@@ -132,6 +139,7 @@ export function NativeAdminForm({
             method: "POST",
             body: JSON.stringify({
               ...proof,
+              ...(loginAttempted && remember && { remember_device: true }),
               ...(setup
                 ? { setup_token: setupToken }
                 : recover
@@ -419,6 +427,17 @@ export function NativeAdminForm({
                     )}
               </p>
             </>
+          )}
+          {!setup && !recover && !security && !enrollment && (
+            <label className="auth-checkbox">
+              <input
+                type="checkbox"
+                checked={remember}
+                disabled={busy}
+                onChange={(event) => setRemember(event.target.checked)}
+              />
+              {t("记住此设备 30 天，使用时自动续期，最长 90 天")}
+            </label>
           )}
           {error && (
             <div className="alert" role="alert">

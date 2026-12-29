@@ -171,7 +171,7 @@ export function createWorker(deps = {}) {
         }
         const authResponse =
           url.pathname === "/api/v1/auth-config"
-            ? await auth.configuration()
+            ? await auth.configuration(request)
             : url.pathname.startsWith("/api/v1/auth/")
               ? await auth.dispatch(url.pathname, data, identity, request)
               : null;

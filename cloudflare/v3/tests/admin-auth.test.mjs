@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fixture, passwordProof, encryptionManifest } from "./fixture.mjs";
 import { configuration } from "../service.mjs";
+import { createWorker } from "../worker.mjs";
 import { matchTotp, openSecret, sealSecret, totp } from "../totp.mjs";
 
 const setupToken = "test-initialization-token-" + "x".repeat(32);
@@ -199,6 +200,7 @@ test("password and TOTP are both mandatory, concurrent replay permits only one s
   const success = results.find((r) => r.status === 200),
     sessionCookie = cookies(success),
     session = await success.json();
+  assert.match(success.headers.get("Set-Cookie"), /Max-Age=43200;/);
   assert.match(
     success.headers.get("Set-Cookie"),
     /__Host-parcel_admin=.*Secure; HttpOnly; SameSite=Strict/,
@@ -221,9 +223,112 @@ test("password and TOTP are both mandatory, concurrent replay permits only one s
   await f.api("/api/v1/auth/session", { cookie: admin.cookie, expected: 401 });
 });
 
+test("remembered sessions slide once per day, expire on inactivity and stop at day 90", async (t) => {
+  const f = await fixture(t, { config });
+  const admin = await initialize(f);
+  const login = await post(
+    f,
+    "login",
+    {
+      password_proof: admin.proof,
+      code: await totp(admin.secret, step()),
+      remember_device: true,
+    },
+    { expected: 200 },
+  );
+  const cookie = cookies(login);
+  assert.match(
+    login.headers.get("Set-Cookie"),
+    /Max-Age=2592000; Secure; HttpOnly; SameSite=Strict/,
+  );
+  const { csrf } = await login.json();
+  const row = () =>
+    f.db
+      .prepare("SELECT * FROM admin_sessions WHERE csrf=?")
+      .bind(csrf)
+      .first();
+  const day = 86400;
+  const start = (await row()).expires - 30 * day;
+  assert.equal((await row()).absolute_expires, start + 90 * day);
+  const env = { ...f.config, DB: f.db, FILES: f.bucket };
+  function check(offset, value = cookie, path = "/api/v1/auth/session") {
+    return createWorker({ now: () => start + offset }).fetch(
+      new Request(env.PUBLIC_URL + path, {
+        headers: { Cookie: value, "CF-Connecting-IP": "198.51.100.9" },
+      }),
+      env,
+      {},
+    );
+  }
+  assert.equal((await check(12 * 3600, admin.cookie)).status, 401);
+  // Probe the original inactivity boundary without modifying the session.
+  assert.equal((await check(30 * day)).status, 401);
+  assert.equal((await check(day - 1)).headers.has("Set-Cookie"), false);
+  const concurrent = await Promise.all([check(day), check(day)]);
+  assert.deepEqual(
+    concurrent.map((r) => r.status),
+    [200, 200],
+  );
+  assert.equal(concurrent.filter((r) => cookies(r) === cookie).length, 1);
+  assert.equal((await row()).expires, start + 31 * day);
+  assert.equal(
+    (await check(2 * day, cookie, "/api/v1/admin/status")).status,
+    200,
+  );
+  assert.equal((await row()).expires, start + 31 * day);
+  for (const days of [20, 45, 70]) {
+    const response = await check(days * day);
+    const ttl = Math.min(30, 90 - days) * day;
+    assert.ok(response.headers.get("Set-Cookie").includes(`Max-Age=${ttl};`));
+    assert.equal((await row()).expires, start + days * day + ttl);
+  }
+  assert.equal((await check(89 * day)).headers.has("Set-Cookie"), false);
+  assert.equal((await check(90 * day)).status, 401);
+  await post(
+    f,
+    "logout",
+    {},
+    { cookie, headers: { "X-CSRF-Token": csrf }, expected: 200 },
+  );
+  assert.equal(await row(), null);
+  await f.api("/api/v1/auth/session", { cookie: admin.cookie, expected: 200 });
+});
+
+test("changing the administrator password invalidates all devices", async (t) => {
+  const f = await fixture(t, { config });
+  const admin = await initialize(f);
+  const login = await post(
+    f,
+    "login",
+    {
+      password_proof: admin.proof,
+      code: await totp(admin.secret, step()),
+      remember_device: true,
+    },
+    { expected: 200 },
+  );
+  await f.db
+    .prepare(
+      "UPDATE admin_credentials SET password_hash='replacement' WHERE id=1",
+    )
+    .run();
+  for (const cookie of [admin.cookie, cookies(login)])
+    await f.api("/api/v1/auth/session", { cookie, expected: 401 });
+});
+
 test("recovery only authorizes enrollment; concurrent recovery consumes the code once and revokes old sessions/codes", async (t) => {
   const f = await fixture(t, { config }),
     admin = await initialize(f);
+  const remembered = await post(
+    f,
+    "login",
+    {
+      password_proof: admin.proof,
+      code: await totp(admin.secret, step()),
+      remember_device: true,
+    },
+    { expected: 200 },
+  );
   await f.db.prepare("DELETE FROM rate_limits").run();
   const recovery = {
     password_proof: admin.proof,
@@ -253,6 +358,10 @@ test("recovery only authorizes enrollment; concurrent recovery consumes the code
   const finish = results.find((r) => r.status === 200),
     replacement = await finish.json();
   assert.equal(replacement.recovery_codes.length, 8);
+  await f.api("/api/v1/auth/session", {
+    cookie: cookies(remembered),
+    expected: 401,
+  });
   await f.api("/api/v1/auth/session", { cookie: admin.cookie, expected: 401 });
   await f.api("/api/v1/auth/session", {
     cookie: cookies(finish),

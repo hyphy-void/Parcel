@@ -17,6 +17,9 @@ import { json, Problem } from "./service.mjs";
 const SESSION = "__Host-parcel_admin";
 const ENROLLMENT = "__Host-parcel_admin_enrollment";
 const SESSION_TTL = 12 * 3600;
+const DAY = 86400;
+const REMEMBER_TTL = 30 * DAY;
+const REMEMBER_LIMIT = 90 * DAY;
 const ENROLLMENT_TTL = 600;
 const deny = () => {
   throw new Problem(
@@ -59,11 +62,12 @@ export class AdminAuth {
   credentials() {
     return this.s.first("SELECT * FROM admin_credentials WHERE id=1");
   }
-  async configuration() {
+  async configuration(request) {
     if (this.c.adminAuth !== "totp") return json({ auth_mode: "access" });
     const credentials = await this.credentials();
     return json({
       auth_mode: "totp",
+      authenticated: !!(await this.authenticate(request)),
       initialized: !!credentials,
       setup_available: !!this.c.ADMIN_SETUP_TOKEN && !credentials,
       password_protocol: PASSWORD_PROTOCOL,
@@ -76,10 +80,12 @@ export class AdminAuth {
     const raw = readCookie(request, SESSION);
     if (!raw) return null;
     const sessionHash = await hash(raw);
+    const now = this.s.now();
     const row = await this.s.first(
-      "SELECT s.* FROM admin_sessions s JOIN admin_credentials c ON c.version=s.version WHERE s.token_hash=? AND s.expires>?",
+      "SELECT s.* FROM admin_sessions s JOIN admin_credentials c ON c.version=s.version WHERE s.token_hash=? AND s.expires>? AND (s.absolute_expires IS NULL OR s.absolute_expires>?)",
       sessionHash,
-      this.s.now(),
+      now,
+      now,
     );
     return row
       ? {
@@ -87,9 +93,49 @@ export class AdminAuth {
           email: "",
           csrf: row.csrf,
           sessionHash,
+          expires: row.expires,
+          absoluteExpires: row.absolute_expires,
           version: row.version,
         }
       : null;
+  }
+  async session(identity, request) {
+    const { expires, absoluteExpires, sessionHash, csrf } = identity;
+    const now = this.s.now();
+    const headers = new Headers();
+    // Before the cap, expires - REMEMBER_TTL is the previous refresh time.
+    if (
+      absoluteExpires &&
+      expires < absoluteExpires &&
+      now >= expires - REMEMBER_TTL + DAY
+    ) {
+      const next = Math.min(now + REMEMBER_TTL, absoluteExpires);
+      const updated = await this.s.first(
+        "UPDATE admin_sessions SET expires=? WHERE token_hash=? AND version=? AND expires=? AND expires>? AND absolute_expires>=? RETURNING expires",
+        next,
+        sessionHash,
+        identity.version,
+        expires,
+        now,
+        next,
+      );
+      if (updated)
+        headers.set(
+          "Set-Cookie",
+          cookie(SESSION, readCookie(request, SESSION), next - now),
+        );
+    }
+    return json(
+      {
+        authenticated: true,
+        auth_mode: "totp",
+        password_protocol: PASSWORD_PROTOCOL,
+        csrf,
+        remembered: !!absoluteExpires,
+      },
+      200,
+      headers,
+    );
   }
   async limit(request, action) {
     const ip = request.headers.get("CF-Connecting-IP");
@@ -152,6 +198,9 @@ export class AdminAuth {
     const raw = token(),
       sessionHash = await hash(raw),
       csrf = token();
+    const remembered = data.remember_device === true;
+    const now = this.s.now();
+    const ttl = remembered ? REMEMBER_TTL : SESSION_TTL;
     // The conditional update consumes a TOTP step exactly once, including
     // concurrent logins. Session creation is in the same D1 transaction.
     const result = await this.s.db.batch([
@@ -162,17 +211,18 @@ export class AdminAuth {
         step,
       ),
       this.s.stmt(
-        "INSERT INTO admin_sessions(token_hash,version,csrf,expires) SELECT ?,?,?,? WHERE changes()=1",
+        "INSERT INTO admin_sessions(token_hash,version,csrf,expires,absolute_expires) SELECT ?,?,?,?,? WHERE changes()=1",
         sessionHash,
         credentials.version,
         csrf,
-        this.s.now() + SESSION_TTL,
+        now + ttl,
+        remembered ? now + REMEMBER_LIMIT : null,
       ),
     ]);
     if (!result[0].results.length) deny();
     await this.s.audit("admin_login", "admin");
     return json({ authenticated: true, csrf }, 200, {
-      "Set-Cookie": cookie(SESSION, raw, SESSION_TTL),
+      "Set-Cookie": cookie(SESSION, raw, ttl),
     });
   }
   async begin(action, data, identity) {
@@ -361,13 +411,7 @@ export class AdminAuth {
   async dispatch(path, data, identity, request) {
     const action = path.slice("/api/v1/auth/".length);
     if (this.c.adminAuth !== "totp") return null;
-    if (action === "session")
-      return json({
-        authenticated: true,
-        auth_mode: "totp",
-        password_protocol: PASSWORD_PROTOCOL,
-        csrf: identity.csrf,
-      });
+    if (action === "session") return this.session(identity, request);
     if (action === "logout") {
       await this.s.run(
         "DELETE FROM admin_sessions WHERE token_hash=?",

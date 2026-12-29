@@ -199,6 +199,8 @@ export const english: Record<string, string> = {
     "Sign in to upload a file and create a temporary share.",
   管理员密码: "Admin password",
   "登录 Parcel": "Log in to Parcel",
+  "记住此设备 30 天，使用时自动续期，最长 90 天":
+    "Remember this device for 30 days. Active use extends this up to 90 days.",
   "正在登录…": "Logging in…",
   "密码由服务器管理员初始化。": "The server administrator sets the password.",
   "已清除 {0} 条已清理记录。": "Removed {0} cleaned-up records.",
