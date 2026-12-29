@@ -12,13 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fhyphy-void%2FParcel"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"></a>
-</p>
-
-<p align="center">
-  <a href="https://parcelwiki.pages.dev/">English guide</a> ·
-  <a href="https://parcelwiki.pages.dev/zh">中文教程</a> ·
-  <a href="#deploy-your-own">Deploy your own</a> ·
+  <a href="#agent-deploy"><strong>🚀 Deploy with an agent</strong></a> ·
   <a href="docs/e2ee-protocol.md">Encryption protocol</a>
 </p>
 
@@ -70,57 +64,23 @@ Files are encrypted in **16 MiB chunks**. Filenames, media types, modification t
 
 The service can see file sizes, share IDs, access rules, download counts, and request metadata. Encryption relies on the page code you load, your browser, and your device. For the format, key derivation, trust boundaries, and test coverage, read the [encryption protocol](docs/e2ee-protocol.md).
 
-## Deploy your own
+<a id="agent-deploy"></a>
 
-You need a Cloudflare account with Workers, D1, and R2 enabled, plus Node.js 24 and Bash for the local setup commands. On Windows, use Git Bash or WSL.
+## 🚀 Get started in two minutes and let your agent deploy Parcel
 
-**You can ask an agent to deploy Parcel for you.** Open an agent with terminal access in the repository root and paste this prompt:
+Once Workers, D1, and R2 are enabled on your Cloudflare account, open an agent with terminal access in the repository root and paste the prompt below. Your agent will show you the deployment plan and wait for your approval.
 
-> Follow the first-time CLI deployment instructions in `docs/v3-deployment.md` to deploy Parcel. Run the deployment with `--plan` first, show me the target account, Worker, D1 database, and private R2 bucket, and wait for my approval before deploying. Keep `ACTIVE=false` while I configure credentials locally, set my password, enroll in TOTP, and save my recovery codes. Keep secrets out of chat and Git. Once I confirm I can sign in, remove the temporary `ADMIN_SETUP_TOKEN`, activate the service, and verify upload, download, and share revocation.
-
-Optionally, install [Cloudflare’s official plugin or skills](https://github.com/cloudflare/skills). Skills provide instructions, and [Cloudflare MCP](https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/) lets an authorized agent access your account. Parcel’s local deployment script still requires `CLOUDFLARE_API_TOKEN` as described in the [deployment guide](docs/v3-deployment.md).
-
-**Manual deployment**
-
-The [illustrated guide](https://parcelwiki.pages.dev/) walks through every dashboard step and includes a [configuration generator](https://parcelwiki.pages.dev/#config) for runtime variables and R2 CORS.
-
-### 1. Create the application
-
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fhyphy-void%2FParcel)
-
-Use Node **24**, repository root `/`, build command `npm run build`, and deploy command `npm run deploy`. The deployment applies D1 migrations. Keep **`ACTIVE=false`** during setup.
-
-### 2. Connect your storage and URL
-
-Use the [configuration generator](https://parcelwiki.pages.dev/#config) to set `PUBLIC_URL`, the R2 endpoint, and bucket name. Apply its CORS policy to the private bucket. Keep **`ADMIN_AUTH=totp`** for administrator password + authenticator login.
-
-Save these long-lived Worker Secrets:
-
-| Secret | Value |
-| --- | --- |
-| `SESSION_SECRET` | An independent random 64-character hexadecimal value. Preserve it across deployments. |
-| `R2_ACCESS_KEY_ID` | An R2 S3 credential scoped to the application's bucket. |
-| `R2_SECRET_ACCESS_KEY` | The matching R2 S3 secret, with Object Read & Write access. |
-
-### 3. Enroll the administrator
-
-Generate a temporary setup token locally:
-
-```bash
-git clone https://github.com/hyphy-void/Parcel.git
-cd Parcel
-npm run admin:setup-token
+```text
+Follow the first-time CLI deployment instructions in docs/v3-deployment.md to deploy Parcel.
+Check for Node.js 24 and Bash, then run the deployment with --plan first, show me the target account, Worker, D1 database, and private R2 bucket, and wait for my approval before deploying.
+Keep ACTIVE=false while I configure credentials locally, set my password, enroll in TOTP, and save my recovery codes.
+Keep secrets out of chat and Git.
+Once I confirm I can sign in, remove the temporary ADMIN_SETUP_TOKEN, activate the service, and verify upload, download, and share revocation.
 ```
 
-Copy the contents of the ignored `.parcel-v3/admin-setup-token.txt` file into a temporary Worker Secret named `ADMIN_SETUP_TOKEN`. Open `/login`, set an administrator password of at least 12 characters, and enroll your authenticator by QR code or manual entry. Confirm with a six-digit TOTP code.
+You can install [Cloudflare’s official plugin or skills](https://github.com/cloudflare/skills). [Cloudflare MCP](https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/) supports account authorization. Configure `CLOUDFLARE_API_TOKEN` locally for the deployment script.
 
-### 4. Save recovery codes and activate
-
-Store the **eight recovery codes** separately, then remove `ADMIN_SETUP_TOKEN`. Verify password + TOTP login in a new window. Set **`ACTIVE=true`**, deploy, and test an encrypted upload, a decrypted download, and revocation. Maintenance mode permits administrator enrollment and login while file transfers remain disabled.
-
-The template defaults to a **9 GB application storage quota** and an **8 GiB per-file limit**. These are application settings; Cloudflare account allowances and billing are separate.
-
-Prefer the CLI? Follow the [deployment reference](docs/v3-deployment.md) to prepare a local configuration, then use `npm run deploy:bootstrap -- --config .parcel-v3/deploy.json`. Complete administrator enrollment in maintenance mode before deploying with `--activate`.
+[Manual deployment and updates](docs/manual-deployment.md#manual-deployment)
 
 ## Know before you send
 
@@ -131,19 +91,6 @@ Prefer the CLI? Follow the [deployment reference](docs/v3-deployment.md) to prep
 | **Download limits** | Counts track admitted transfers, rather than successful saves or unique people. Retries, resumes, and URL renewals within the same valid session do not consume another admission. Interrupted transfers do not refund one. |
 | **Revocation and expiry** | Stop new download admissions. Previously issued URLs remain usable until they expire; files, keys, and ciphertext already obtained cannot be recalled. Cleanup waits for outstanding access before deleting objects. |
 | **Key backups** | Export local share keys as encrypted JSON with a separate 12–256 UTF-8-byte passphrase. Keep the backup and passphrase secure; losing all usable keys, full links, and backups makes server-side recovery impossible. |
-
-## Updating an existing instance
-
-For a configured production Worker with a verified custom domain, use the production commands after preparing `PARCEL_WORKER_BUILD_CONFIG` as described in the [update instructions](docs/v3-deployment.md):
-
-```bash
-npm run build:production
-npm run deploy:production
-```
-
-The deployment applies pending D1 migrations before publishing the Worker and retains existing runtime variables, long-lived Secrets, and administrator enrollment. Keep compatible Worker versions and D1/R2 backups for recovery.
-
-Upgrading from an older, unencrypted deployment? Reupload original files to create encrypted shares. Existing migrations do not encrypt or erase old objects. Encrypted shares require a compatible Worker and cannot be served by the independent Go application.
 
 ## Development
 
@@ -166,7 +113,6 @@ The repository also retains an independent Go/SQLite application using its earli
 
 | Start here | What's inside |
 | --- | --- |
-| [English setup guide](https://parcelwiki.pages.dev/) · [中文教程](https://parcelwiki.pages.dev/zh) | Illustrated deployment, configuration generator, and troubleshooting. |
 | [Deployment reference](docs/v3-deployment.md) | Secrets, CORS, administrator recovery, updates, and backups. |
 | [Encryption protocol](docs/e2ee-protocol.md) | File format, key derivation, trust model, and acceptance tests. |
 | [Acceptance status](docs/v3-plan.md) | Verified behavior and the scope of each check. |
