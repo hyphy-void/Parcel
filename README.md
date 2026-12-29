@@ -74,6 +74,14 @@
 
 准备一个已开通 Workers、D1 和 R2 的 Cloudflare 账户，以及用于本机初始化的 Node.js 24 与 Bash。Windows 可使用 Git Bash 或 WSL。
 
+**可以直接让 Agent 部署 Parcel。** 在仓库根目录打开能运行终端命令的 Agent，把下面这段话发给它：
+
+> 请按 `docs/v3-deployment.md` 的「CLI 首次部署」为我部署 Parcel。先运行 `--plan`，列出目标账户、Worker、D1 和私有 R2 桶，等我确认后再部署。保持 `ACTIVE=false`，让我在本机配置凭据并亲自完成密码设置、TOTP 绑定和恢复码保存。不要在聊天或 Git 中暴露密钥。等我确认登录成功后，移除临时 `ADMIN_SETUP_TOKEN`，激活服务并验证上传、下载和撤销分享。
+
+可选安装 [Cloudflare 官方插件或 Skills](https://github.com/cloudflare/skills)。Skills 提供操作指南，[Cloudflare MCP](https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/) 可让 Agent 经授权访问账户。Parcel 的本地部署脚本仍需按[部署文档](docs/v3-deployment.md)配置 `CLOUDFLARE_API_TOKEN`。
+
+**手动部署**
+
 [中文图文教程](https://parcelwiki.pages.dev/zh)提供完整的控制台操作步骤，配套[配置工具](https://parcelwiki.pages.dev/zh#config)可生成运行时变量与 R2 CORS 策略。
 
 ### 1. 创建应用

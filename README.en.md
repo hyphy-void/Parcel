@@ -74,6 +74,14 @@ The service can see file sizes, share IDs, access rules, download counts, and re
 
 You need a Cloudflare account with Workers, D1, and R2 enabled, plus Node.js 24 and Bash for the local setup commands. On Windows, use Git Bash or WSL.
 
+**You can ask an agent to deploy Parcel for you.** Open an agent with terminal access in the repository root and paste this prompt:
+
+> Follow the first-time CLI deployment instructions in `docs/v3-deployment.md` to deploy Parcel. Run the deployment with `--plan` first, show me the target account, Worker, D1 database, and private R2 bucket, and wait for my approval before deploying. Keep `ACTIVE=false` while I configure credentials locally, set my password, enroll in TOTP, and save my recovery codes. Keep secrets out of chat and Git. Once I confirm I can sign in, remove the temporary `ADMIN_SETUP_TOKEN`, activate the service, and verify upload, download, and share revocation.
+
+Optionally, install [Cloudflare’s official plugin or skills](https://github.com/cloudflare/skills). Skills provide instructions, and [Cloudflare MCP](https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/) lets an authorized agent access your account. Parcel’s local deployment script still requires `CLOUDFLARE_API_TOKEN` as described in the [deployment guide](docs/v3-deployment.md).
+
+**Manual deployment**
+
 The [illustrated guide](https://parcelwiki.pages.dev/) walks through every dashboard step and includes a [configuration generator](https://parcelwiki.pages.dev/#config) for runtime variables and R2 CORS.
 
 ### 1. Create the application
