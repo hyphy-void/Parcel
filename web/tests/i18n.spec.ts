@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { createFileContext } from "../src/e2ee";
 
 test.beforeEach(async ({ context }) => {
   await context.route("**/api/v1/auth-config", (route) =>
@@ -52,6 +53,66 @@ async function noOverflow(page: Page) {
     ),
   ).toBe(true);
 }
+
+test("login and download actions fit the first screen in both languages", async ({
+  page,
+  isMobile,
+}) => {
+  const name = "Parcel-" + "项目交付资料_".repeat(5) + "Final.pdf";
+  const sample = await createFileContext(new File(["sample"], name));
+  await page.route("**/api/v1/shares/layout", (route) =>
+    route.fulfill({
+      json: {
+        id: "layout",
+        name,
+        size: sample.encryption.plain_size,
+        encryption: sample.encryption,
+        availability: "available",
+        expires: Math.floor(Date.now() / 1000) + 86400,
+        max_downloads: 3,
+        download_count: 0,
+      },
+    }),
+  );
+  const sizes = isMobile
+    ? [
+        [320, 568],
+        [390, 844],
+      ]
+    : [
+        [1280, 640],
+        [1366, 768],
+        [1920, 855],
+      ];
+  for (const lang of ["zh", "en"]) {
+    await page.goto("/login");
+    if (lang === "en") await english(page);
+    for (const [path, selector] of [
+      ["/login", ".auth-card .primary"],
+      [`/s/layout#k=${sample.linkSecret}`, ".download-button"],
+    ]) {
+      if (path !== "/login") await page.goto(path);
+      const action = page.locator(selector);
+      await expect(action).toBeEnabled();
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height });
+        await noOverflow(page);
+        await expect(action).toBeInViewport({ ratio: 1 });
+        if (!isMobile)
+          expect(
+            await page.evaluate(() => document.documentElement.scrollHeight),
+          ).toBe(height);
+      }
+    }
+    const info = page.locator(".encrypted-receive .share-info");
+    if (await info.count()) {
+      await expect(info.locator("p").first()).toBeHidden();
+      await info.locator("summary").click();
+      await expect(info.locator("p").first()).toBeVisible();
+      await noOverflow(page);
+    }
+  }
+});
 
 test("empty dashboard fits a desktop viewport in both languages", async ({
   page,

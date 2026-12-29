@@ -15,6 +15,7 @@ import {
   KeyRound,
   Loader2,
   LockKeyhole,
+  LogIn,
   LogOut,
   Package,
   Pause,
@@ -182,9 +183,9 @@ function Shell({
             </button>
           </nav>
         ) : (
-          <a href="/login" className="text-button">
-            {t("管理入口")}
-            <ArrowRight size={15} aria-hidden="true" />
+          <a href="/login" className="text-button" aria-label={t("管理入口")}>
+            <span>{t("管理入口")}</span>
+            <LogIn size={18} aria-hidden="true" />
           </a>
         )}
         <div className="header-tools">
@@ -1957,17 +1958,19 @@ function ShareDetail({ auth, id }: { auth: Auth; id: string }) {
     }
   }
   return (
-    <Shell auth={auth}>
-      <a className="back-link" href="/admin">
-        <ArrowLeft size={16} aria-hidden="true" />
-        {t("我的分享")}
-      </a>
+    <Shell auth={auth} pageClass="share-detail">
+      <section className="page-heading">
+        <h1>{t("分享详情")}</h1>
+        <a className="back-link" href="/admin">
+          <ArrowLeft size={16} aria-hidden="true" />
+          {t("我的分享")}
+        </a>
+      </section>
       <ErrorMessage message={error} />
       {share ? (
         <>
-          <section className="page-heading compact">
+          <section className="share-summary">
             <div>
-              <h1>{t("分享详情")}</h1>
               <p className="filename-title" translate="no">
                 {share.name}
               </p>
@@ -2015,22 +2018,25 @@ function ShareDetail({ auth, id }: { auth: Auth; id: string }) {
                   <span>{t("密码保护")}</span>
                 </div>
               </div>
-              <label>
-                {share.storage_backend === "r2" ? "R2 ETag" : "SHA-256"}
-              </label>
-              <code className="hash">
-                {share.storage_backend === "r2" ? share.etag : share.sha256}
-              </code>
-              {share.storage_backend === "r2" && (
-                <p className="muted">
-                  {t("对象大小及上传任务已由服务端核验；ETag 不是 SHA-256。")}
-                </p>
-              )}
-              <p className="note">
-                {t(
-                  "次数用完后，已开始的有效会话仍可续传；会话结束后再回收文件。",
+              <details className="share-info">
+                <summary>{t("文件校验与续传说明")}</summary>
+                <strong>
+                  {share.storage_backend === "r2" ? "R2 ETag" : "SHA-256"}
+                </strong>
+                <code className="hash">
+                  {share.storage_backend === "r2" ? share.etag : share.sha256}
+                </code>
+                {share.storage_backend === "r2" && (
+                  <p className="muted">
+                    {t("对象大小及上传任务已由服务端核验；ETag 不是 SHA-256。")}
+                  </p>
                 )}
-              </p>
+                <p className="note">
+                  {t(
+                    "次数用完后，已开始的有效会话仍可续传；会话结束后再回收文件。",
+                  )}
+                </p>
+              </details>
               {share.error && <ErrorMessage message={share.error} />}
               <a
                 className="button secondary"
@@ -2272,7 +2278,7 @@ function Receive({ id }: { id: string }) {
       !share.locked &&
       (share.availability === "available" || !!ticket);
   return (
-    <Shell>
+    <Shell pageClass="receive-app">
       <div className="receive-card">
         {!share ? (
           <>

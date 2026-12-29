@@ -12,7 +12,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   width: 100%;
-  min-height: 650px;
 }
 .login-story {
   background: var(--orange);
@@ -21,7 +20,7 @@
   flex-direction: column;
   justify-content: space-between;
   align-items: flex-start;
-  padding: 52px var(--space) 36px;
+  padding: clamp(20px, 4vh, 48px) var(--space);
   min-width: 0;
   position: relative;
 }
@@ -29,14 +28,14 @@
   width: 100%;
 }
 .story-title {
-  font-size: var(--display);
+  font-size: clamp(38px, min(5.3vw, 8vh), 76px);
   font-weight: 800;
   line-height: 1.14;
   letter-spacing: -0.055em;
   text-wrap: balance;
 }
 .story-copy p:not(.story-title) {
-  margin-top: 28px;
+  margin-top: 16px;
   font-size: var(--body);
   line-height: 1.65;
   max-width: 36ch;
@@ -44,7 +43,7 @@
 .login-envelope-display {
   width: 260px;
   height: 220px;
-  margin: 32px auto;
+  margin: 20px auto;
   flex-shrink: 0;
 }
 .login-envelope-motion {
@@ -74,7 +73,7 @@
   flex-shrink: 0;
 }
 .auth-card {
-  padding: 64px clamp(28px, 4vw, 64px);
+  padding: clamp(16px, 3vh, 40px) clamp(28px, 4vw, 64px);
   align-self: center;
   width: 100%;
   max-width: 640px;
@@ -84,17 +83,17 @@
 .auth-card h1 {
   font-size: clamp(28px, 2.8vw, 40px);
   line-height: 1.25;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
 }
 .auth-card form {
-  margin-top: 36px;
+  margin-top: 20px;
 }
 .auth-card form .button,
 .auth-card > .button {
-  margin-top: 24px;
+  margin-top: 18px;
 }
 .auth-card .note {
-  margin-top: 24px;
+  margin-top: 12px;
 }
 .login-app header > .text-button {
   display: none;
@@ -104,8 +103,8 @@
 }
 .auth-card label:not(.auth-checkbox) {
   display: block;
-  margin-top: 20px;
-  margin-bottom: 8px;
+  margin-top: 14px;
+  margin-bottom: 6px;
 }
 .totp-code {
   letter-spacing: 0.28em;
@@ -149,7 +148,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 24px;
+  margin-top: 16px;
+  text-wrap: balance;
 }
 .auth-checkbox input {
   width: 20px;
@@ -157,84 +157,94 @@
   flex-shrink: 0;
 }
 .auth-recover {
-  margin-top: 24px;
+  margin-top: 10px;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 .auth-security {
   padding: 0;
-  margin: 48px auto;
+  margin: 0 auto;
 }
 @media (min-width: 768px) and (max-width: 1100px) {
   .story-title {
     font-size: clamp(36px, 5vw, 54px);
   }
-  .login-story {
-    padding-top: 44px;
-  }
   .auth-card {
     padding-inline: 28px;
   }
 }
+@media (min-width: 768px) and (max-height: 780px) {
+  .login-envelope-display {
+    zoom: 0.75;
+  }
+}
 @media (max-width: 767px) {
-  .admin-app header > nav.totp-nav {
-    gap: 4px;
-    font-size: 14px;
-  }
-  nav.totp-nav > a,
-  nav.totp-nav .text-button {
-    padding-inline: 8px;
-    white-space: nowrap;
-  }
-  .auth-security {
-    margin-block: 24px;
-  }
   .login-layout {
-    grid-template-columns: 1fr;
-    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
   }
   .login-story {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 124px;
-    padding: 28px var(--space) 32px;
-    gap: 24px 12px;
-  }
-  .story-copy {
-    display: contents;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 10px var(--space) 20px;
+    gap: 8px;
   }
   .story-title {
-    grid-column: 1 / -1;
-    font-size: clamp(36px, 7.8vw, 56px);
+    font-size: clamp(22px, 6.6vw, 34px);
     line-height: 1.15;
   }
-  .story-copy p:not(.story-title) {
-    margin-top: 0;
-    max-width: none;
-  }
-  .login-envelope-display {
-    width: 124px;
-    height: 110px;
-    margin: 0;
-    grid-column: 2;
-    grid-row: 2;
-    align-self: center;
-  }
-  .login-envelope-motion .parcel-envelope {
-    transform: scale(0.47);
-    transform-origin: top left;
-  }
+  .story-copy p:not(.story-title),
   .login-visual-status {
     display: none;
   }
-  .auth-card {
-    padding: 36px var(--space) 32px;
+  .login-envelope-display {
+    zoom: 0.32;
+    margin: 0;
+  }
+  .login-layout .auth-card {
+    padding: 22px var(--space) 12px;
     max-width: none;
   }
   .auth-card h1 {
     font-size: 28px;
   }
-  .auth-card form {
-    margin-top: 28px;
+}
+@media (max-height: 700px), (max-width: 767px) {
+  .auth-card form,
+  .auth-card form .button,
+  .auth-card form label:not(.auth-checkbox),
+  .auth-card .auth-checkbox {
+    margin-top: 10px;
+  }
+  .auth-card h1 {
+    margin-bottom: 6px;
+  }
+  .auth-card .note,
+  .auth-recover {
+    margin-top: 6px;
+  }
+  .auth-card input:not([type="checkbox"]) {
+    padding-block: 6px;
+  }
+}
+@media (max-height: 700px) {
+  .login-story .story-title {
+    font-size: clamp(20px, 5.8vw, 40px);
+  }
+  .login-layout .auth-card {
+    padding-block: 10px;
+  }
+}
+@media (max-width: 767px) and (max-height: 620px) {
+  .login-story {
+    padding-block: 4px 10px;
+  }
+  .login-envelope-display {
+    zoom: 0.22;
+  }
+  .auth-card .auth-checkbox {
+    font-size: var(--small);
   }
 }
 @media (prefers-reduced-motion: reduce) {

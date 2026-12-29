@@ -524,6 +524,10 @@ export const english: Record<string, string> = {
     "The original download session has expired. A new session uses another download slot. Cached encrypted parts will be reused. Continue?",
   "正在本机读取加密信息…": "Reading encryption information locally…",
   接收加密文件: "Receive encrypted file",
+  文件校验与续传说明: "File verification and resuming",
+  下载与续传说明: "Download and resume details",
+  "下载时请保持页面打开，并为加密缓存和最终文件预留约两倍文件大小的空间。":
+    "Keep this page open. Allow about twice the file size for the encrypted cache and the saved file.",
   密文接收进度: "Encrypted download progress",
   解密保存进度: "Decryption and save progress",
   "已接收并校验 {0} 密文，可从完整块继续。":
