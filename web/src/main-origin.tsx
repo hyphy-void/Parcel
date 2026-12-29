@@ -687,12 +687,9 @@ function Dashboard({ auth }: { auth: Auth }) {
     return () => clearInterval(t);
   }, [page]);
   return (
-    <Shell auth={auth}>
+    <Shell auth={auth} pageClass="dashboard">
       <section className="page-heading">
-        <div>
-          <h1>{t("我的分享")}</h1>
-          <p className="muted">{t("把文件交给对方，把收尾交给 Parcel。")}</p>
-        </div>
+        <h1>{t("我的分享")}</h1>
         <a className="button primary" href="/admin/new">
           <Plus size={19} aria-hidden="true" />
           {t("新建分享")}
@@ -896,11 +893,10 @@ function Dashboard({ auth }: { auth: Auth }) {
         ) : (
           <div className="empty">
             <ParcelEnvelope compact />
-            <p className="empty-title">{t("这里，留给你要分享的文件。")}</p>
-            <p>{t("上传文件，设置规则，把链接交给需要的人。")}</p>
+            <p className="empty-title">{t("暂无分享记录")}</p>
             <a className="button secondary" href="/admin/new">
               <Plus size={17} aria-hidden="true" />
-              {t("上传文件")}
+              {t("上传第一个文件")}
             </a>
           </div>
         )}

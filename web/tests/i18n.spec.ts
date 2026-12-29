@@ -53,6 +53,48 @@ async function noOverflow(page: Page) {
   ).toBe(true);
 }
 
+test("empty dashboard fits a desktop viewport in both languages", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Mobile layouts scroll naturally");
+  await page.route("**/api/v1/admin/status", (route) =>
+    route.fulfill({
+      json: {
+        storage_backend: "r2",
+        backend_mode: "serverless",
+        r2_used_bytes: 0,
+        r2_reserved_bytes: 0,
+        r2_available_bytes: 21474836480,
+        r2_quota_bytes: 21474836480,
+        version: "test",
+      },
+    }),
+  );
+  await page.goto("/admin");
+  await expect(page.getByText("R2 存储额度")).toBeVisible();
+  for (const lang of ["zh", "en"]) {
+    if (lang === "en") await english(page);
+    await expect(
+      page.getByText(lang === "en" ? "No shares yet" : "暂无分享记录"),
+    ).toBeVisible();
+    for (const [width, height] of [
+      [1920, 855],
+      [1366, 768],
+      [1280, 720],
+      [1280, 640],
+      [1024, 800],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await noOverflow(page);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollHeight),
+        `${lang} ${width}x${height}`,
+      ).toBeLessThanOrEqual(height);
+    }
+  }
+});
+
 test("language persists through reload, navigation, and another tab", async ({
   page,
   context,
@@ -81,6 +123,7 @@ test("language persists through reload, navigation, and another tab", async ({
   await expect(
     second.getByLabel("Admin password", { exact: true }),
   ).toBeVisible();
+  await expect(second.locator("#admin-code-help")).toHaveCount(0);
   await second.getByRole("button", { name: "切换到中文", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(page.getByRole("heading", { name: "新建分享" })).toBeVisible();

@@ -204,8 +204,6 @@ export const english: Record<string, string> = {
   "正在登录…": "Logging in…",
   "密码由服务器管理员初始化。": "The server administrator sets the password.",
   "已清除 {0} 条已清理记录。": "Removed {0} cleaned-up records.",
-  "把文件交给对方，把收尾交给 Parcel。":
-    "Send the file. Let Parcel handle the cleanup.",
   新建分享: "New share",
   存储用量: "Storage usage",
   "R2 存储额度": "R2 storage quota",
@@ -238,9 +236,8 @@ export const english: Record<string, string> = {
   取消: "Cancel",
   确认清除: "Confirm removal",
   "正在清除…": "Removing…",
-  "这里，留给你要分享的文件。": "A place for the files you want to share.",
-  "上传文件，设置规则，把链接交给需要的人。":
-    "Upload a file, set the rules, and send the link.",
+  暂无分享记录: "No shares yet",
+  上传第一个文件: "Upload your first file",
   已用下载资格: "Download slots used",
   状态: "Status",
   无密码: "No password",

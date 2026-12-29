@@ -287,6 +287,12 @@ export function NativeAdminForm({
         </button>
       </>
     );
+  const codeHelp =
+    recover && !enrollment
+      ? t("确认新认证器后，该恢复码和其余旧恢复码都会失效。")
+      : security || enrollment
+        ? t("使用认证器当前显示的 6 位数字。若刚刚用过，请等待下一次更新。")
+        : undefined;
   return (
     <>
       <h1>
@@ -417,15 +423,13 @@ export function NativeAdminForm({
                 onChange={(e) => setCode(e.target.value)}
                 disabled={busy}
                 required
-                aria-describedby="admin-code-help"
+                aria-describedby={codeHelp ? "admin-code-help" : undefined}
               />
-              <p id="admin-code-help" className="note">
-                {recover && !enrollment
-                  ? t("确认新认证器后，该恢复码和其余旧恢复码都会失效。")
-                  : t(
-                      "使用认证器当前显示的 6 位数字。若刚刚用过，请等待下一次更新。",
-                    )}
-              </p>
+              {codeHelp && (
+                <p id="admin-code-help" className="note">
+                  {codeHelp}
+                </p>
+              )}
             </>
           )}
           {!setup && !recover && !security && !enrollment && (
