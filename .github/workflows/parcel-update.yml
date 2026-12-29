@@ -1,0 +1,62 @@
+name: Update Parcel
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Source (auto follows main until the first stable release)"
+        type: choice
+        options: [auto, main, stable]
+        default: auto
+        required: true
+      preview:
+        description: "Show changes without pushing"
+        type: boolean
+        default: true
+      expected_commit:
+        description: "Optional full source SHA from preview. Stop if it changed."
+        type: string
+  schedule:
+    - cron: "17 4 * * *"
+
+permissions:
+  contents: write
+concurrency:
+  group: parcel-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: >-
+      github.repository != 'hyphy-void/Parcel' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name == 'workflow_dispatch' || vars.PARCEL_AUTO_UPDATE != 'false')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Compare with upstream and stage approved paths
+        id: update_source
+        env:
+          CHANNEL: ${{ inputs.channel || 'auto' }}
+          EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+          APPLY: ${{ github.event_name == 'schedule' || inputs.preview == false }}
+        run: |
+          if [[ "$APPLY" == true ]]; then
+            node scripts/update-cloudflare.mjs "$CHANNEL" --apply
+          else
+            node scripts/update-cloudflare.mjs "$CHANNEL"
+          fi
+      - name: Push to the connected branch for Workers Builds
+        if: steps.update_source.outputs.commit != ''
+        env:
+          SOURCE: ${{ steps.update_source.outputs.commit }}
+        run: |
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "chore: update Parcel from $SOURCE"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+          echo "Pushed $SOURCE. Check the deployment and D1 logs in Cloudflare Workers Builds." >> "$GITHUB_STEP_SUMMARY"

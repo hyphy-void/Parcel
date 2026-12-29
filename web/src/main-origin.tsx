@@ -1557,18 +1557,13 @@ function NewShare({ auth }: { auth: Auth }) {
       </Shell>
     );
   return (
-    <Shell auth={auth}>
-      <a className="back-link" href="/admin">
-        <ArrowLeft size={16} aria-hidden="true" />
-        {t("我的分享")}
-      </a>
-      <section className="page-heading compact">
-        <div>
-          <h1>{t("新建分享")}</h1>
-          <p className="muted">
-            {t("选一份文件，设好规则，就可以发送链接了。")}
-          </p>
-        </div>
+    <Shell auth={auth} pageClass="new-share">
+      <section className="page-heading">
+        <h1>{t("新建分享")}</h1>
+        <a className="back-link" href="/admin">
+          <ArrowLeft size={16} aria-hidden="true" />
+          {t("我的分享")}
+        </a>
       </section>
       <ErrorMessage message={error} />
       <div className="new-grid">

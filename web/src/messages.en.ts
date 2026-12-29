@@ -288,8 +288,6 @@ export const english: Record<string, string> = {
   新下载资格: "New download slots",
   查看分享详情: "View share details",
   返回我的分享: "Back to my shares",
-  "选一份文件，设好规则，就可以发送链接了。":
-    "Choose a file, set the rules, and send the link.",
   选择文件: "Choose file",
   单文件分享: "One file per share",
   把文件放在这里: "Drop your file here",

@@ -95,6 +95,46 @@ test("empty dashboard fits a desktop viewport in both languages", async ({
   }
 });
 
+test("new share fits desktop screens and keeps expanded rules accessible", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/admin/new");
+  const protect = page.locator("#protect");
+  await expect(protect).toBeEnabled();
+  for (const lang of ["zh", "en"]) {
+    if (lang === "en") await english(page);
+    for (const [width, height] of isMobile
+      ? [[390, 844]]
+      : [
+          [1920, 911],
+          [1920, 855],
+          [1366, 768],
+          [1280, 720],
+          [1280, 640],
+          [1024, 800],
+          [800, 900],
+        ]) {
+      await page.setViewportSize({ width, height });
+      await noOverflow(page);
+      if (!isMobile) {
+        expect
+          .soft(
+            await page.evaluate(() => document.documentElement.scrollHeight),
+            `${lang} ${width}x${height}`,
+          )
+          .toBeLessThanOrEqual(height);
+      }
+      await protect.check();
+      await noOverflow(page);
+      if (height >= 855 && width >= 1280)
+        await expect(page.locator("footer")).toBeInViewport({ ratio: 1 });
+      await expect(page.locator(".password-field")).toBeVisible();
+      await protect.uncheck();
+    }
+  }
+});
+
 test("language persists through reload, navigation, and another tab", async ({
   page,
   context,
