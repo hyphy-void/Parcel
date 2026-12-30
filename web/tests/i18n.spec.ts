@@ -175,6 +175,7 @@ test("new share fits desktop screens and keeps expanded rules accessible", async
           [1280, 640],
           [1024, 800],
           [800, 900],
+          [768, 900],
         ]) {
       await page.setViewportSize({ width, height });
       await noOverflow(page);

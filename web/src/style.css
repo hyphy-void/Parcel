@@ -794,7 +794,7 @@ footer > span:last-child {
   padding: 0 28px 28px;
 }
 .rules-panel fieldset label:not(:first-child) {
-  margin-top: 24px;
+  margin-top: 12px;
 }
 .rules-panel fieldset small {
   display: block;
@@ -1418,9 +1418,6 @@ footer > span:last-child {
   }
   .rules-panel fieldset > * {
     grid-column: 1 / -1;
-  }
-  .rules-panel fieldset label:not(:first-child) {
-    margin-top: 12px;
   }
   .rules-panel #share-limit {
     grid-column: 1;
